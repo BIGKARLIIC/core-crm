@@ -3,6 +3,7 @@ import { PageHeader } from "@/crm/ui/PageHeader";
 import { useCrm } from "@/crm/store";
 import { OwnerAvatar } from "@/crm/ui/OwnerAvatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
@@ -10,10 +11,40 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   const data = useCrm((s) => s.data);
+  const syncStatus = useCrm((s) => s.syncStatus);
+  const syncError = useCrm((s) => s.syncError);
+  const syncFromSupabase = useCrm((s) => s.syncFromSupabase);
+
+  const syncLabel =
+    syncStatus === "ready"
+      ? "Connected"
+      : syncStatus === "loading"
+        ? "Syncing"
+        : syncStatus === "error"
+          ? "Needs attention"
+          : "Idle";
+
   return (
     <div>
-      <PageHeader title="Settings" description="Workspace configuration. Read-only placeholders for the MVP." />
+      <PageHeader
+        title="Settings"
+        description="Workspace configuration. Read-only placeholders for the MVP."
+      />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card title="Database">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-medium">Supabase</div>
+              <div className="text-xs text-muted-foreground">
+                {syncError ?? "CRM records sync through the shared workspace snapshot."}
+              </div>
+            </div>
+            <Badge variant={syncStatus === "error" ? "destructive" : "outline"}>{syncLabel}</Badge>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => void syncFromSupabase()}>
+            Refresh
+          </Button>
+        </Card>
         <Card title="Profile">
           <p className="text-sm text-muted-foreground">Manage your personal preferences.</p>
           <Soon />
@@ -29,7 +60,9 @@ function SettingsPage() {
                     <div className="text-xs text-muted-foreground">{u.email}</div>
                   </div>
                 </div>
-                <Badge variant="outline" className="capitalize">{u.role}</Badge>
+                <Badge variant="outline" className="capitalize">
+                  {u.role}
+                </Badge>
               </li>
             ))}
           </ul>
@@ -37,7 +70,9 @@ function SettingsPage() {
         <Card title="Pipeline stages">
           <div className="flex flex-wrap gap-1.5">
             {["New", "Contacted", "Proposal Sent", "Negotiation", "Won", "Lost"].map((s) => (
-              <Badge key={s} variant="outline">{s}</Badge>
+              <Badge key={s} variant="outline">
+                {s}
+              </Badge>
             ))}
           </div>
           <Soon />
@@ -45,13 +80,17 @@ function SettingsPage() {
         <Card title="Lead sources">
           <div className="flex flex-wrap gap-1.5">
             {["Website", "Referral", "Cold Outreach", "Event", "LinkedIn", "Other"].map((s) => (
-              <Badge key={s} variant="outline">{s}</Badge>
+              <Badge key={s} variant="outline">
+                {s}
+              </Badge>
             ))}
           </div>
           <Soon />
         </Card>
         <Card title="Roles & permissions">
-          <div className="text-sm text-muted-foreground">Admin and Sales/User roles are defined. Permission rules will land in a future release.</div>
+          <div className="text-sm text-muted-foreground">
+            Admin and Sales/User roles are defined. Permission rules will land in a future release.
+          </div>
           <Soon />
         </Card>
       </div>
